@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>海边夕阳环境 · 单独预览</title>
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0a12; }
+      canvas { display: block; }
+      #hud {
+        position: fixed; left: 10px; top: 10px; z-index: 10;
+        padding: 6px 9px; border-radius: 8px;
+        font: 12px/1.5 system-ui, -apple-system, "PingFang SC", sans-serif;
+        color: #ffe8d0; background: rgba(18, 14, 30, 0.55);
+        pointer-events: none; white-space: pre; user-select: none;
+      }
+      #err {
+        position: fixed; left: 10px; right: 10px; bottom: 10px; z-index: 20;
+        max-height: 36vh; overflow: auto; display: none;
+        padding: 8px; border-radius: 8px; white-space: pre-wrap;
+        font: 11px/1.4 ui-monospace, Menlo, Consolas, monospace;
+        color: #ffd7d0; background: rgba(86, 8, 8, 0.88);
+      }
+    </style>
+  </head>
+  <body>
+    <!--
+      仅用于开发期目视检查环境模块（不会进入 vite build 成品）。
+      启动：npm run dev  →  手机/桌面浏览器打开 /src/scene/preview.html
+      URL 参数：?quality=low|medium|high  &distance=120
+      键盘：空格 = 暂停/继续；Q = 切换画质
+    -->
+    <div id="hud">loading…</div>
+    <pre id="err"></pre>
+    <script type="module">
+      import * as THREE from 'three';
+      import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+      import { createEnvironment } from './environment.js';
+
+      // 把 console.error / 未捕获异常显示到页面，方便没接调试工具时排查 GLSL 编译错误
+      const errEl = document.getElementById('err');
+      const errors = [];
+      function showError(...args) {
+        errors.push(args.map((a) => (a && a.stack) || String(a)).join(' '));
+        if (errors.length > 12) errors.shift();
+        errEl.style.display = 'block';
+        errEl.textContent = errors.join('\n---\n');
+      }
+      const origError = console.error.bind(console);
+      console.error = (...args) => {
+        showError(...args);
+        origError(...args);
+      };
+      window.addEventListener('error', (event) => showError(event.error || event.message));
+      window.addEventListener('unhandledrejection', (event) => showError(event.reason || 'unhandled rejection'));
+
+      const params = new URLSearchParams(location.search);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.05;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      document.body.appendChild(renderer.domElement);
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.2, 1500);
+      camera.position.set(2.6, 1.6, 3.6);
+
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.target.set(0, 1.0, 0.2);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.enablePan = false;
+      controls.minDistance = 2.2;
+      controls.maxDistance = 16;
+      controls.minPolarAngle = 0.12;
+      controls.maxPolarAngle = Math.PI * 0.497;
+      controls.update();
+
+      const env = createEnvironment(renderer, scene);
+
+      /* ---- 占位骑手 / 自行车（只为核对构图、背光与阴影；正式版由主场景替换） ---- */
+      const placeholder = new THREE.Group();
+      const darkMetal = new THREE.MeshStandardMaterial({ color: 0x2a2a34, roughness: 0.5, metalness: 0.5 });
+      const cloth = new THREE.MeshStandardMaterial({ color: 0xe9e4da, roughness: 0.8 });
+      const skin = new THREE.MeshStandardMaterial({ color: 0xf0c8b0, roughness: 0.9 });
+      const tire = new THREE.MeshStandardMaterial({ color: 0x141418, roughness: 0.95 });
+
+      const wheelGeo = new THREE.TorusGeometry(0.34, 0.035, 8, 24);
+      for (const z of [-0.52, 0.52]) {
+        const wheel = new THREE.Mesh(wheelGeo, tire);
+        wheel.rotation.y = Math.PI / 2;
+        wheel.position.set(0, 0.34, z);
+        wheel.castShadow = true;
+        placeholder.add(wheel);
+      }
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.06, 1.05), darkMetal);
+      frame.position.set(0, 0.72, 0);
+      frame.castShadow = true;
+      placeholder.add(frame);
+      const seatPost = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.3, 6), darkMetal);
+      seatPost.position.set(0, 0.86, -0.18);
+      placeholder.add(seatPost);
+      const handle = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.035, 0.035), darkMetal);
+      handle.position.set(0, 1.0, 0.42);
+      handle.castShadow = true;
+      placeholder.add(handle);
+
+      const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.18, 0.44, 4, 10), cloth);
+      torso.position.set(0, 1.28, -0.14);
+      torso.rotation.x = -0.35;
+      torso.castShadow = true;
+      placeholder.add(torso);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 12), skin);
+      head.position.set(0, 1.76, 0.02);
+      head.castShadow = true;
+      placeholder.add(head);
+      const hair = new THREE.Mesh(new THREE.SphereGeometry(0.155, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.62), cloth);
+      hair.position.set(0, 1.77, 0.0);
+      hair.castShadow = true;
+      placeholder.add(hair);
+      scene.add(placeholder);
+
+      placeholder.traverse((object) => {
+        if (object.isMesh) object.receiveShadow = true;
+      });
+
+      const qualityOrder = ['high', 'medium', 'low'];
+      let quality = params.get('quality') || env.getQuality();
+      if (!qualityOrder.includes(quality)) quality = env.getQuality();
+      env.setQuality(quality);
+
+      let distance = Number(params.get('distance') || 0);
+      if (!Number.isFinite(distance)) distance = 0;
+      const speed = 4.6; // m/s
+      let paused = false;
+      let elapsed = 0;
+      let last = performance.now();
+
+      const hud = document.getElementById('hud');
+      function updateHud() {
+        const info = renderer.info.render;
+        const fps = smoothedFps ? smoothedFps.toFixed(0) : '–';
+        hud.textContent =
+          `calls ${info.calls}  tris ${info.triangles}\n` +
+          `fps ${fps}  quality ${quality}  ${paused ? 'PAUSED' : 'riding'}\n` +
+          `drag = orbit · pinch = zoom · space = pause · Q = quality`;
+      }
+
+      let smoothedFps = 0;
+      window.addEventListener('keydown', (event) => {
+        if (event.code === 'Space') {
+          event.preventDefault();
+          paused = !paused;
+        } else if (event.key === 'q' || event.key === 'Q') {
+          const next = qualityOrder[(qualityOrder.indexOf(quality) + 1) % qualityOrder.length];
+          env.setQuality(next);
+          quality = env.getQuality();
+        }
+      });
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const dt = Math.min((now - last) / 1000, 0.1);
+        last = now;
+        if (dt > 0) smoothedFps = smoothedFps ? smoothedFps * 0.92 + (1 / dt) * 0.08 : 1 / dt;
+
+        elapsed += dt;
+        if (!paused) distance += speed * dt;
+        env.update(dt, elapsed, distance, speed, paused);
+        controls.update();
+        renderer.render(scene, camera);
+        if (frameCount++ % 15 === 0) updateHud();
+      }
+      let frameCount = 0;
+      updateHud();
+      requestAnimationFrame(animate);
+    </script>
+  </body>
+</html>

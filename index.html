@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0a1020" />
+    <meta
+      name="description"
+      content="佩丽卡 · 海风骑行 —— 一段可交互的 Three.js 海边夕阳骑行。"
+    />
+    <title>佩丽卡 · 海风骑行</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b1226'/%3E%3Cpath d='M13 42c13-3 22-12 27-27 2 14-3 24-12 31 8-2 14-6 19-12-2 11-8 18-18 22' fill='none' stroke='%23ffc58a' stroke-width='3.2' stroke-linecap='round'/%3E%3Ccircle cx='47' cy='18' r='4' fill='%2386e6d8'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <div id="stage" aria-hidden="true"></div>
+
+      <div class="top-scrim"></div>
+      <div class="bottom-scrim"></div>
+      <div class="vignette"></div>
+
+      <div id="ui">
+        <header class="topbar">
+          <div class="brand">
+            <span class="brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 40 40" fill="none">
+                <path
+                  d="M7 27c9-2 15-8 19-18 1 9-2 16-8 21 5-1 9-4 12-8-1 7-5 12-11 15"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                />
+                <path
+                  d="M11 34c8-2 14-7 18-14"
+                  stroke="currentColor"
+                  stroke-width="1.1"
+                  stroke-linecap="round"
+                  opacity=".5"
+                />
+              </svg>
+            </span>
+            <div class="brand-text">
+              <div class="brand-name">PERLICA</div>
+              <div class="brand-sub">海风骑行 <i>·</i> SEASIDE RIDE</div>
+            </div>
+          </div>
+
+          <button id="infoBtn" class="icon-btn" type="button" aria-label="关于本页">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="8.4" stroke="currentColor" stroke-width="1.35" />
+              <path d="M12 10.6v5.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+              <circle cx="12" cy="7.9" r=".9" fill="currentColor" />
+            </svg>
+          </button>
+        </header>
+
+        <div id="hint" class="hint" role="status" aria-live="polite">
+          拖动旋转视角 · 双指缩放
+        </div>
+
+        <div class="dock-wrap">
+          <footer class="dock" aria-label="骑行控制">
+            <button id="pauseBtn" class="round-btn" type="button" aria-label="暂停骑行" title="暂停 / 继续（空格）">
+              <svg class="ic-pause" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="7.4" y="5.6" width="3.1" height="12.8" rx="1.2" fill="currentColor" />
+                <rect x="13.5" y="5.6" width="3.1" height="12.8" rx="1.2" fill="currentColor" />
+              </svg>
+              <svg class="ic-play" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M8.6 5.6 18 12 8.6 18.4V5.6Z" fill="currentColor" />
+              </svg>
+            </button>
+
+            <div class="speed">
+              <div class="speed-top">
+                <span id="speedLabel">巡航速度</span>
+                <span class="speed-value"><b id="speedVal">16</b><small>km/h</small></span>
+              </div>
+              <input
+                id="speed"
+                type="range"
+                min="4"
+                max="28"
+                step="0.5"
+                value="16"
+                aria-label="巡航速度"
+              />
+            </div>
+
+            <button id="resetBtn" class="round-btn" type="button" aria-label="重置视角" title="重置视角（R）">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path
+                  d="M18.2 9.2A7.2 7.2 0 1 0 19 14"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                />
+                <path d="M18.8 5.7v4.2h-4.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+          </footer>
+        </div>
+      </div>
+
+      <div id="about" class="modal" hidden>
+        <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
+          <button id="aboutClose" class="sheet-close" type="button" aria-label="关闭">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+            </svg>
+          </button>
+          <p class="sheet-kicker">ABOUT THE RIDE</p>
+          <h2 id="aboutTitle">佩丽卡 · 海风骑行</h2>
+          <p class="sheet-lead">
+            傍晚的沿海公路，风从海面吹来。陪佩丽卡骑一段路，看落日慢慢沉进海里。
+          </p>
+          <div class="sheet-grid">
+            <div>
+              <p class="sheet-label">操作</p>
+              <p>拖动旋转视角 · 双指 / 滚轮缩放<br />空格暂停 / 继续 · R 重置视角<br />方向键旋转 · + / − 缩放</p>
+            </div>
+            <div>
+              <p class="sheet-label">制作</p>
+              <p>Three.js 实时渲染。海岸、公路、灯塔、天空、自行车与动画均由程序生成。</p>
+            </div>
+          </div>
+          <div class="sheet-credit">
+            <p class="sheet-label">角色模型</p>
+            <p>
+              <strong>茶叶味香皂</strong> 制作的佩丽卡模型。模型版权归原作者与鹰角网络所有，
+              仅供个人展示与交流，请勿二次配布或商用。
+            </p>
+            <p class="sheet-small">
+              本页为非官方同人作品，与鹰角网络无关。角色与相关设定版权归其权利人所有；
+              如涉及侵权，请联系删除。
+            </p>
+            <p class="sheet-small">
+              <a class="sheet-link" href="./model/ReadMe.txt" target="_blank" rel="noopener">查看原作者 ReadMe</a>
+            </p>
+          </div>
+        </section>
+      </div>
+
+      <div id="loading" class="loading">
+        <div class="loading-inner">
+          <div class="loading-mark" aria-hidden="true">
+            <svg viewBox="0 0 40 40" fill="none">
+              <path
+                d="M7 27c9-2 15-8 19-18 1 9-2 16-8 21 5-1 9-4 12-8-1 7-5 12-11 15"
+                stroke="currentColor"
+                stroke-width="1.25"
+                stroke-linecap="round"
+              />
+              <path
+                d="M11 34c8-2 14-7 18-14"
+                stroke="currentColor"
+                stroke-width=".9"
+                stroke-linecap="round"
+                opacity=".5"
+              />
+            </svg>
+          </div>
+          <p class="load-kicker">SUNSET · SEASIDE · RIDE</p>
+          <h1 class="load-title">佩丽卡<span>海风骑行</span></h1>
+          <div class="load-bar" aria-hidden="true"><i id="loadFill"></i></div>
+          <p id="loadText" class="load-meta">潮声渐近 · 0%</p>
+          <p class="load-tip">海很宽，路很长，慢一点也没关系。</p>
+        </div>
+      </div>
+
+      <pre id="debug" class="debug" hidden></pre>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
