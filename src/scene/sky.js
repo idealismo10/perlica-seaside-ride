@@ -127,9 +127,10 @@ const CLOUD_FRAGMENT = /* glsl */ `
     float lit = pow(sunAz, 2.0);
 
     vec3 col = mix(uShadowColor, uLitColor, lit);
-    // 同时参考纹理 alpha，避免某些 GPU 上半透明 Canvas 的 RGB 被预乘后偏暗
-    col *= uBrightness * (0.48 + max(texel.r, texel.a) * 0.72);
-    col += uSunColor * pow(sunAz, 8.0) * texel.a * 0.16;
+    // 同时参考纹理 alpha，避免某些 GPU 上半透明 Canvas 的 RGB 被预乘后偏暗。
+    // 提高对比（暗部更暗、云芯更亮）而不是整体抬亮：云带更清楚但不回退成奶油白。
+    col *= uBrightness * (0.38 + max(texel.r, texel.a) * 0.90);
+    col += uSunColor * pow(sunAz, 8.0) * texel.a * 0.18;
 
     gl_FragColor = vec4(col, texel.a * uOpacity);
     #include <tonemapping_fragment>
@@ -225,7 +226,7 @@ export function buildSky({ anisotropy = 4, sunDirection, fogColor = SCENE.fog.co
     centerY: 101,
     texture: mainTexture,
     renderOrder: -900,
-    opacity: 0.6,
+    opacity: 0.66,
     sunDir,
   });
   mainClouds.name = 'CloudLayerMain';
@@ -244,7 +245,7 @@ export function buildSky({ anisotropy = 4, sunDirection, fogColor = SCENE.fog.co
     centerY: 97,
     texture: highTexture,
     renderOrder: -890,
-    opacity: 0.46,
+    opacity: 0.5,
     sunDir,
   });
   highClouds.name = 'CloudLayerHigh';

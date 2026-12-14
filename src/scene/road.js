@@ -1,6 +1,6 @@
 /**
  * road.js — 沿海公路：沥青 / 路肩 / 车道线（随 distance 滚动）、
- * 海侧护栏与路桩、海侧路灯（合并几何 + InstancedMesh + 光晕 Points）。
+ * 海侧护栏与路桩、海侧路灯（合并几何 + InstancedMesh + 带近相机淡出/限幅光晕的 Points）。
  *
  * 所有随路滚动的物体只依赖 distance，暂停（distance 不变）时自动静止。
  * 道路在 x ∈ [-4.5, 4.5]（含两侧 1m 路肩），沥青在 x ∈ [-3.5, 3.5]，中线 x=0。
@@ -11,9 +11,9 @@ import {
   BoxGeometry,
   BufferAttribute,
   BufferGeometry,
+  Color,
   CylinderGeometry,
   DynamicDrawUsage,
-  Float32BufferAttribute,
   Group,
   InstancedMesh,
   Matrix4,
@@ -21,7 +21,8 @@ import {
   MeshBasicMaterial,
   MeshStandardMaterial,
   Points,
-  PointsMaterial,
+  ShaderMaterial,
+  Vector2,
 } from 'three';
 import { PALETTE, SCENE } from './constants.js';
 import { createAsphaltTexture, createDelineatorTexture, createGlowTexture } from './textures.js';
@@ -29,6 +30,58 @@ import { mergeParts, mod, wrapAround } from './utils.js';
 
 const RAIL_CENTER_Z = 15;
 const RAIL_LENGTH = 292;
+
+/**
+ * 路灯光晕点精灵。
+ *
+ * 实机 bug：PointsMaterial + sizeAttenuation 在路灯贴近/经过相机时会被透视放大成
+ * 一大片亮斑（甚至半屏）。这里改成自带 shader：
+ *   - depth < 2m（含相机后方）直接移出裁剪空间；
+ *   - 2.5~9m 之间做近相机淡出；
+ *   - 点像素尺寸按距离衰减但 clamp 到 uMaxSize，绝不再放大；
+ * 光晕贴图/加色混合保持原样，灯塔/路灯本体（InstancedMesh）不受影响。
+ */
+const HALO_VERTEX = /* glsl */ `
+  uniform float uSize;
+  uniform float uHalfHeight;
+  uniform float uMaxSize;
+  varying float vFade;
+
+  void main() {
+    vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+    float depth = -mvPosition.z;
+    gl_Position = projectionMatrix * mvPosition;
+
+    if (depth < 2.0) {
+      // 相机后方或贴脸的路灯：推到裁剪空间外，避免点精灵被放大成亮斑
+      gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+      gl_PointSize = 1.0;
+      vFade = 0.0;
+      return;
+    }
+
+    float size = uSize * uHalfHeight / depth;
+    gl_PointSize = clamp(size, 1.0, uMaxSize);
+    vFade = smoothstep(2.5, 9.0, depth);
+  }
+`;
+
+const HALO_FRAGMENT = /* glsl */ `
+  uniform sampler2D uMap;
+  uniform vec3 uColor;
+  uniform float uOpacity;
+  varying float vFade;
+
+  void main() {
+    vec4 texel = texture2D(uMap, gl_PointCoord);
+    float a = texel.a * uOpacity * vFade;
+    if (a < 0.004) discard;
+    // AdditiveBlending：alpha 输出 1，亮度已经乘在 rgb 里
+    gl_FragColor = vec4(uColor * a, 1.0);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }
+`;
 
 function buildRoadGeometry() {
   const { roadXMin: x0, roadXMax: x1, roadZMin: z0, roadZMax: z1, roadTileLength } = SCENE;
@@ -55,10 +108,10 @@ function buildRoadGeometry() {
 }
 
 /**
- * @param {{anisotropy?:number}} options
+ * @param {{anisotropy?:number, renderer?:import('three').WebGLRenderer}} options
  * @returns {{group: Group, update: Function}}
  */
-export function buildRoad({ anisotropy = 4 } = {}) {
+export function buildRoad({ anisotropy = 4, renderer } = {}) {
   const group = new Group();
   group.name = 'Road';
 
@@ -173,21 +226,32 @@ export function buildRoad({ anisotropy = 4 } = {}) {
 
   // 路灯光晕（1 个 Points，Additive 光晕贴图；位置随灯杆循环）
   const haloGeometry = new BufferGeometry();
+  // 注意：必须用 BufferAttribute 直接包住同一个 Float32Array。
+  // Float32BufferAttribute 会把传入数组再 new Float32Array(...) 复制一份，
+  // 之后写 haloArray 不会影响 GPU 上的 position —— 所有光晕点会一直停在 (0,0,0)，
+  // 在路面上形成那个固定的橙色亮斑（第二轮的真正根因）。
   const haloArray = new Float32Array(lampWindow.count * 3);
-  const haloAttribute = new Float32BufferAttribute(haloArray, 3);
+  const haloAttribute = new BufferAttribute(haloArray, 3);
   haloAttribute.setUsage(DynamicDrawUsage);
   haloGeometry.setAttribute('position', haloAttribute);
+  haloGeometry.setDrawRange(0, lampWindow.count);
   const haloTexture = createGlowTexture(128, 1);
-  const haloMaterial = new PointsMaterial({
-    map: haloTexture,
-    color: PALETTE.lampGlow,
-    size: 0.95,
-    sizeAttenuation: true,
+  const haloUniforms = {
+    uMap: { value: haloTexture },
+    uColor: { value: new Color(PALETTE.lampGlow) },
+    uOpacity: { value: 0.78 },
+    uSize: { value: 0.95 }, // 约 0.95m 宽的光晕（和原来一致）
+    uHalfHeight: { value: 450 }, // 每帧按 drawingBuffer 高度更新
+    uMaxSize: { value: 84.0 }, // 最大点像素，防止任何情况下变成大片亮斑
+  };
+  const haloMaterial = new ShaderMaterial({
+    uniforms: haloUniforms,
+    vertexShader: HALO_VERTEX,
+    fragmentShader: HALO_FRAGMENT,
     transparent: true,
-    opacity: 0.78,
     blending: AdditiveBlending,
     depthWrite: false,
-    alphaTest: 0.01,
+    depthTest: true,
     fog: false,
   });
   const halos = new Points(haloGeometry, haloMaterial);
@@ -195,6 +259,20 @@ export function buildRoad({ anisotropy = 4 } = {}) {
   halos.frustumCulled = false;
   halos.renderOrder = 2;
   group.add(halos);
+
+  const bufferSize = new Vector2();
+  function syncPointScale() {
+    if (renderer && typeof renderer.getDrawingBufferSize === 'function') {
+      renderer.getDrawingBufferSize(bufferSize);
+      if (bufferSize.y > 0) {
+        haloUniforms.uHalfHeight.value = bufferSize.y * 0.5;
+        return;
+      }
+    }
+    // 没有 renderer 的兜底（例如单元测试）：按 900px 高的画布算
+    haloUniforms.uHalfHeight.value = 450;
+  }
+  syncPointScale();
 
   let lastDistance = Number.NaN;
 
@@ -232,6 +310,9 @@ export function buildRoad({ anisotropy = 4 } = {}) {
 
   function update({ distance = 0 } = {}) {
     const d = Number.isFinite(distance) ? distance : 0;
+
+    // 画布尺寸 / DPR 可能变化（横竖屏切换），光晕点大小要跟着 drawingBuffer 走
+    syncPointScale();
 
     // 路面贴图、护栏梁：按自身周期取模，避免长时间行驶后浮点精度变差
     asphaltTexture.offset.y = mod(d, SCENE.roadTileLength) / SCENE.roadTileLength;

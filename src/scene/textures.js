@@ -390,19 +390,21 @@ export function createCloudTexture({
   if (variant === 'stratus') {
     // 实机反馈：首版云团太密，叠成一整片“奶油薄纱”，看不到云带。
     // 现在减少每层团数、收窄团宽、抬高单团 alpha，留出天空的紫蓝间隙。
+    // 云带整体下移一点：竖屏默认机位的可见天空只有约 0~13° 仰角，
+    // 原来最上面两条云在 15~16° 容易被裁掉；下移后 4°~13° 内能稳定看到 3 条。
     const bands = [
-      { y: 0.40, spread: 0.04, count: 4, width: 0.14, thick: 0.018, alpha: 0.16 },
-      { y: 0.52, spread: 0.045, count: 5, width: 0.14, thick: 0.022, alpha: 0.20 },
-      { y: 0.64, spread: 0.05, count: 5, width: 0.15, thick: 0.026, alpha: 0.23 },
-      { y: 0.76, spread: 0.04, count: 6, width: 0.12, thick: 0.028, alpha: 0.19 },
+      { y: 0.46, spread: 0.04, count: 4, width: 0.14, thick: 0.018, alpha: 0.18 },
+      { y: 0.58, spread: 0.045, count: 5, width: 0.14, thick: 0.022, alpha: 0.23 },
+      { y: 0.69, spread: 0.05, count: 5, width: 0.15, thick: 0.026, alpha: 0.26 },
+      { y: 0.80, spread: 0.04, count: 6, width: 0.12, thick: 0.028, alpha: 0.22 },
     ];
     for (const band of bands) drawCloudBand(ctx, width, height, rng, band);
   } else {
     // 高层薄云：更细、更长、更稀疏
     const bands = [
-      { y: 0.26, spread: 0.035, count: 3, width: 0.26, thick: 0.011, alpha: 0.12 },
-      { y: 0.42, spread: 0.04, count: 3, width: 0.28, thick: 0.012, alpha: 0.14 },
-      { y: 0.56, spread: 0.04, count: 3, width: 0.26, thick: 0.013, alpha: 0.10 },
+      { y: 0.30, spread: 0.035, count: 3, width: 0.26, thick: 0.011, alpha: 0.14 },
+      { y: 0.45, spread: 0.04, count: 3, width: 0.28, thick: 0.012, alpha: 0.16 },
+      { y: 0.59, spread: 0.04, count: 3, width: 0.26, thick: 0.013, alpha: 0.12 },
     ];
     for (const band of bands) drawCloudBand(ctx, width, height, rng, band);
   }

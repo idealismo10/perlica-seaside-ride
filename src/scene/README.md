@@ -9,10 +9,10 @@ three@0.175.0。
 > 这个 HTML 仅供开发目视检查，不进入最终 `vite build` 产物；正式页面仍由 lead 的
 > `index.html + src/main.js` 接入。
 >
-> **验收状态**：本模块编写时所在会话的 shell 不可用，因此没有运行过 `node --check` /
-> `vite build` / 真实 WebGL 渲染。请在有 shell 的环境先执行
-> `node --check src/scene/*.js`，再用上面的 preview 实机看一遍（preview 会把
-> `console.error` 和 GLSL 编译错误显示在页面底部）。
+> **验收状态**：首帧已在手机 Edge 实机看过（截图
+> `_screens/scene_clean1.jpg` / `scene_debug1.jpg`），随后按实机反馈调了天空/云/海/光束的
+> 亮度与质感（见下一节）。本会话 shell 仍不可用，调整后**尚未再次实机复看，也没有跑
+> `node --check`**。请复看 preview 或成品，若仍有报错/过曝，把现象或 console.error 发我。
 
 ## 接入
 
@@ -48,14 +48,37 @@ renderer.toneMappingExposure = 0.9 ~ 1.05;
 首帧在手机上整体过曝成“奶油白”，这一版针对性地做了：
 
 - **天空**：地平线混雾从 82% 降到 55%；橙→紫→蓝的过渡压到 0~14° 仰角内（原来要 20°+ 才出现，
-  竖屏根本看不到）；太阳圆盘亮度 5.5 → 1.9、光晕约降 4~5 倍；主云带/高层云的透明度降到 0.60 / 0.46，
-  云团数减少、单团提高对比，留出天空的紫蓝间隙。
+  竖屏根本看不到）；太阳圆盘亮度 5.5 → 1.9、光晕约降 4~5 倍；主云带/高层云的透明度降到
+  0.60 / 0.46（第二轮再略增到 0.66 / 0.50），云团数减少、单团提高对比，留出天空的紫蓝间隙。
 - **海**：深蓝/青底色、菲涅尔上限 0.65、太阳高光与反光带都改用暖橙并降强度；反光带更窄、
   用便宜的正弦横向波纹打散；近岸泡沫颜色压灰。
 - **灯塔**：光束远端半径 6.8m → 2.2m、长度 74m → 60m，亮度系数 1.8 → 0.8、透明度 ~0.42 → ~0.14，
   颜色改成暖橙；光晕 Sprite 也缩小/减弱。
 - **雾**：颜色从奶油粉 `#d69a8c` 换成尘土紫 `#a06b82`，密度 0.0028 → 0.0025——远海/工业剪影不再泛白粉。
 - **灯光强度未改**（太阳 3.0 / hemi 0.9 / 冷补 0.6 / 暖补 0.55），角色偏粉橙由主场景补冷光解决。
+
+## 实机第二轮（60 fps / errors 0）后的修复
+
+- **路灯光晕亮斑 bug（真正根因已定位）**：`haloGeometry` 的 position 原来用
+  `new Float32BufferAttribute(haloArray, 3)` 创建；three 的 `Float32BufferAttribute`
+  会把传入数组再 `new Float32Array(...)` **复制一份**。之后 `applyScroll()` 里写的是
+  原 `haloArray`，GPU 上的 attribute 永远是初始的 0 —— 10 个光晕点全部停在
+  **(0,0,0)**（角色脚下/路面中央），而不是各路灯灯头（y=6.9）上；这就是那个固定的
+  橙色半圆光斑。修复：改用 `new BufferAttribute(haloArray, 3)` 直接包住同一个
+  `Float32Array`（`BufferAttribute` 对 typed array 不复制），光晕点随路灯正确移动。
+  - 同时保留上一轮加的防护（不影响正常距离）：专用 `ShaderMaterial`，
+    `depth < 2m`（含相机后方）推出裁剪空间、`2.5~9m` 线性淡出、
+    点像素尺寸按 `uSize * (drawingBufferHeight/2) / depth` 计算并 clamp 到 84px、
+    `uHalfHeight` 每帧从 `renderer.getDrawingBufferSize()` 同步；
+  - 加色混合 + 光晕贴图不变，路灯杆/灯头/灯泡本体（InstancedMesh）未动；
+  - `buildRoad` 接受可选 `renderer`（`createEnvironment` 已自动传入），不传时有
+    900px 高的兜底；
+  - 主场景里之前临时设置的 `StreetLampHalos.visible = false` 可以移除了。
+- **云带略增强（不回退亮度）**：主云/高层云透明度 0.60/0.46 → 0.66/0.50；云片元
+  `0.38 + 0.90 * max(r,a)` 提高明暗对比；云贴图单团 alpha 约 +15%；云影更深
+  (`#35254e`)、受光面略暖 (`#ffa06c`)；并把云带在贴图里下移（仰角约 4°~13°），
+  落在默认竖屏机位的可见天空里。整体明度基本不变，只是云带更清楚。
+- 其余（太阳/海/灯塔光束/灯光强度/构图）保持第二轮的状态。
 
 > **推荐 exposure**：ACES 下建议 `toneMappingExposure` 0.9–1.05。首帧如果仍发白，先把曝光
 > 降到 0.9 左右，不要靠提高太阳强度；`sunLight.intensity` 建议保持在 2.6–3.2。
@@ -137,9 +160,9 @@ renderer.toneMappingExposure = 0.9 ~ 1.05;
   **只有自行车 / 角色应 castShadow**（由主场景设置）。
 - 阴影方向光 `sunLight` 已设置 `castShadow=true` 和 ±8m shadow camera；
   若主场景自己调整角范围，建议保持在 ±5–8m。
-- 自定义 shader：天空 / 云 / 海 / 灯塔光束都包含
+- 自定义 shader：天空 / 云 / 海 / 灯塔光束 / 路灯光晕都包含
   `#include <tonemapping_fragment>` 与 `#include <colorspace_fragment>`；
-  云与光束使用 additive/半透明，用 `renderOrder` 排好顺序。
+  云、光束、光晕使用 additive/半透明，用 `renderOrder` 排好顺序。
 - 云 / 天空把 clip z 压到远裁剪面，且天空 `depthTest:false`，
   所以天空永远在背后；云在透明通道用深度测试被前景物体正确遮挡。
 - 透明叠加层只有：云（2 层，大面片但 alpha 稀疏）、光束、光晕 Points、光尘。

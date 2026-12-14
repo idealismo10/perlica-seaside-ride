@@ -104,9 +104,9 @@ export const PALETTE = {
   sunGlow: '#ff7433',
 
   // 云（更深的云影 + 更饱和的珊瑚/橙，避免一整片奶油色薄纱）
-  cloudShadow: '#3d2a58',
-  cloudLit: '#ff9a66',
-  cloudGlow: '#ffb27a',
+  cloudShadow: '#35254e',
+  cloudLit: '#ffa06c',
+  cloudGlow: '#ffb47c',
 
   // 海（深蓝/青 + 低亮度珊瑚反射；反光带用独立的暖橙）
   seaDeep: '#07182e',

@@ -167,8 +167,18 @@ function createWorld() {
   quality = env.getQuality ? env.getQuality() : 'medium';
   if (params.get('quality')) quality = env.setQuality(params.get('quality'));
 
-  // Temporary/permanent grade controls. The environment keeps its own key light;
-  // these references let the lead scene balance the character against the sunset.
+  // Balance the warm sunset key with a cooler fill so white fabric, silver bike
+  // parts and the blue eyes keep reading as themselves instead of turning peach.
+  if (env.hemisphereLight) {
+    env.hemisphereLight.color.set('#e8dbe4');
+    env.hemisphereLight.intensity = 0.7;
+  }
+  if (env.coolFill) env.coolFill.intensity = 1.0;
+  if (env.warmFill) env.warmFill.intensity = 0.25;
+  if (env.sunLight) env.sunLight.intensity = 2.7;
+  renderer.toneMappingExposure = 0.98;
+
+  // Grade overrides (used mostly for visual tuning via ?cool=... etc.).
   const numParam = (key) => {
     const raw = params.get(key);
     if (raw === null) return null;
@@ -566,6 +576,29 @@ async function bootstrap() {
     if (DEBUG) {
       const loadMs = Math.round(performance.now() - t0);
       nativeConsoleError(`[perlica] ready; rider load ${loadMs} ms; quality ${quality}; dpr ${renderer.getPixelRatio().toFixed(2)}`);
+    }
+    if (DEBUG && params.get('shot') === '1') {
+      // Dev-only: export a clean canvas frame (no UI overlays) for README/wallpaper.
+      window.setTimeout(() => {
+        const oldRatio = renderer.getPixelRatio();
+        renderer.setPixelRatio(2);
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.render(scene, camera);
+        renderer.domElement.toBlob((blob) => {
+          if (blob) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'perlica-wallpaper.png';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            window.setTimeout(() => URL.revokeObjectURL(url), 8000);
+          }
+          renderer.setPixelRatio(oldRatio);
+          renderer.setSize(window.innerWidth, window.innerHeight);
+        }, 'image/png');
+      }, 2600);
     }
     if (params.get('cam')) {
       const presets = {

@@ -183,7 +183,7 @@ export function createEnvironment(renderer, scene) {
     buildPart('sea', () =>
       buildSea({ sunDirection, fogColor, fogDensity: SCENE.fog.density }),
     ),
-    buildPart('road', () => buildRoad(buildOptions)),
+    buildPart('road', () => buildRoad({ ...buildOptions, renderer })),
     buildPart('coast', () => buildCoast(buildOptions)),
     buildPart('lighthouse', () => buildLighthouse()),
     buildPart('ambience', () => buildAmbience()),
