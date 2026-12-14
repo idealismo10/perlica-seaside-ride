@@ -1,266 +1,133 @@
-# 佩丽卡 · 海风骑行 — 交接文档
+# 佩丽卡 · 海风骑行 — 交接文档（最终版）
 
-> **交接时间**：2026-12-14 22:36（Asia/Shanghai）
-> **当前状态**：角色建模未完成、未审核；最终页面未开始；尚未部署。
-> **本次交接原因**：用户要求改为使用现有模型、自行处理版权；同时手机内存吃紧，先产出交接文档，由新对话继续完成剩余任务。
+> 更新时间：2026-12-14 23:26（Asia/Shanghai）
+> 状态：**本地成品完成并通过手机 Edge 实机验证；源码已推送 GitHub / Gitee 私有仓库；GitHub Pages 尚未启用（等待用户确认公开授权）。**
+> 本文件旧版（上一对话的建模阶段记录）仍在 git 历史中可查。
 
----
+## 0. 一句话现状
 
-## 0. 给新对话的一句话
+项目已完成：现有佩丽卡 PMX 骑上程序化自行车，在程序化海边夕阳场景里骑行；具备拖拽旋转、双指缩放、暂停/继续、速度调节、重置视角、关于弹窗；Android Edge 竖屏实测 60 fps、75 draw calls、约 13.7 万三角面、0 console error。构建产物在 `dist/`（index.html + model/）。GitHub/Gitee 私有仓库均已推送 main 和 gh-pages 分支。**还需要用户明确同意公开模型授权后，才能把 GitHub 仓库转为 public 并启用 GitHub Pages。**
 
-请先读完本文档，再从“§7 建议执行顺序”开始。核心目标不变：做出一只佩丽卡骑自行车的精致、可交互 Three.js 海边夕阳场景，手机优先；角色改用现有佩丽卡模型（优先本地已下载的 PMX），自行车、海岸、灯塔、天空、灯光、摄像机、动画仍用代码生成。**用户已明确表示版权由他解决；但公开仓库前务必再次确认授权状态。每次遇到问题、每个关键阶段都先向用户汇报或请他审核。**
+## 1. 链接与位置
 
----
+- 本地工程：`/root/workspace/perlica-seaside-ride`
+- GitHub（私有）：`https://github.com/idealismo10/perlica-seaside-ride`
+- Gitee（私有）：`https://gitee.com/idealismo10/perlica-seaside-ride`
+- GitHub Pages（启用后的地址，尚未启用）：`https://idealismo10.github.io/perlica-seaside-ride/`
+- 构建产物：`/root/workspace/perlica-seaside-ride/dist/`（约 6.0 MB；index.html 约 846 KB）
+- 成品交付件（已生成）：`/sdcard/Download/DSH-Go/`
+  - `佩丽卡海风骑行-成品-v1.0.0.zip`（3.1 MB，dist + README）
+  - `佩丽卡海风骑行-壁纸.png`（1.1 MB，无 UI Canvas 导出）
+  - `佩丽卡海风骑行-交接文档.md`
+  - `佩丽卡海风骑行-源码-v1.0.0.tar.gz`
+  - `SHA256SUMS.txt`
+- 模型源：`/sdcard/Download/【明日方舟：终末地】佩丽卡_by_茶叶味香皂_….zip`；解包在 `/root/workspace/research/perlica-model/`（research/ 不入库）。
+- 参考图：`/root/workspace/_perlica-research/ref/` 与 `_screens/ref/`（不入库；用户提供的游戏截图也未入库）。
+- 旧建模 lab / 程序化角色：已移到 `/root/workspace/perlica-seaside-ride-legacy/`（不进成品仓库）。
 
-## 1. 用户最新指示（优先级最高）
+## 2. 已实现与验证
 
-1. **停止程序化角色建模**，改用网络上现有的佩丽卡建模；用户明确说“我去解决版权”。
-2. 可以自行判断用他提供的模型，还是再去网上找更合适的模型。
-3. 用户手机**内存不乐观**：不要再下载几个大浏览器、做长时间的重型实验；能轻量就轻量，不用的缓存/进程要清掉。
-4. 遇到问题要告诉用户，不要闷头卡很久；阶段进度要汇报。
-5. 关键节点（模型接入 / 骑姿 / 场景 / 部署）尽量让用户先审核，再进行下一步。
+### 验证记录（Android Edge，竖屏）
+- 页面：`http://127.0.0.1:5173/`（开发）与 `http://127.0.0.1:4180/perlica-seaside-ride/`（生产 dist 子路径测试）
+- 60 fps / 75 draw calls / 13.7 万三角面 / DPR 1.5 / environment medium / errors 0
+- 角色 PMX 载入约 0.7 秒；模型资源约 5.2 MB（PMX 4.5 MB + 7 张 WebP 约 0.6 MB）
+- 正式交互验证：暂停→恢复（状态与图标切换）、关于弹窗、重置视角（相机回到默认机位）
+- 速度滑杆：标准 `<input type=range>`，监听 input 更新目标速度；加减速平滑（由于手机截图工具坐标偏差，未完成自动化点按验证，页面交互无报错）
+- 生产构建在 `/perlica-seaside-ride/` 子路径下正常加载模型、贴图，路径正确
+- 截图：`_screens/canvas_shot.png`（无 UI，720×1272），`docs/preview.jpg` 已入 README；`_screens/phone_final_raw.png` 含 DSH 屏幕共享条，未用于文档。
 
-> 原“本对话只做建模”的限制只针对上一对话。新对话的目标是完成**从角色接入到最终部署的全部剩余任务**。
+### 关键修复
+- **配色**：黑丝袜（丝袜材质压暗）、暖浅金发色、白外套/银色车架用冷补光平衡；太阳光 2.7、hemi 0.7（颜色 `#e8dbe4`）、cool 1.0、warm 0.25、exposure 0.98；去掉 MMD 自带 emissive 的过曝。
+- **裙摆**：对以 `上半身2` 为父级的外套下摆/内裙/裙边/丝带根骨做反向补偿（保留 12% 跟随），裙摆不再随躯干前倾后翘；同时把骑姿从 26° 收紧到约 17° 并抬高/后掠车把（grips 1.14/0.22）。
+- **光晕 bug**：`StreetLampHalos` 的真相是 `Float32BufferAttribute` 复制了数组，GPU 上 10 个点一直在 (0,0,0)，形成脚下橙色光斑。场景方改用 `BufferAttribute` 直接包住同一 Float32Array，并保留自定义点 shader 的近相机淡出/像素上限。main 中临时隐藏已移除。
+- **UI**：暂停/播放图标 specificity 修正；关于弹窗、版本 ReadMe 链接；移动端深色玻璃布局。
+- **云层**：透明度 0.66/0.50、提高明暗对比、下移到 4–13° 仰角。
+- 技术细节见根 README。
 
----
+## 3. 模型与版权（关键）
 
-## 2. 原始需求摘要
+- 模型作者：**茶叶味香皂**；IP：明日方舟：终末地 / 鹰角网络。
+- 原作者 ReadMe 原文在 `public/model/ReadMe.txt`：仅个人展示交流；**禁止二次配布、禁止商用、禁止拆件改编其他模型**；允许完善物理/权重/表情/改色/适度改衣装。
+- 用户表示版权由他处理。**但公开 GitHub 仓库或 Pages 属于再分发，必须由用户再次明确确认授权。**
+- 当前仓库为私有；当前 README 明确标注私有与授权提醒。若用户确认可以公开，需要把 README 顶部“当前私有开发状态”的提醒改为公开版（保留署名与原作者 ReadMe）。
+- 非官方同人作品，与鹰角网络无关。
 
-1. 佩丽卡、自行车、道路、海岸、天空、灯光、摄像机、动画都用程序实现；角色允许使用现有外部模型（最新决定）。
-2. 佩丽卡必须一眼可认出：浅亚麻/白金渐变长发、齐刘海、羽耳（不是猫耳）、浅蓝眼＋金色竖瞳、白色高领无袖短裙、露肩白色机能外套、黑手套（黄色掌垫/指尖）、黑裤袜、黑色短靴。
-3. 自行车必须有两个车轮、车架、车把、车座、曲柄、脚踏、轮辐。
-4. 她必须坐在车座上，双手扶把，双脚分别踩在左右脚踏上。
-5. 腿、脚踏、曲柄、车轮、身体运动协调。
-6. 左右腿/曲柄严格相差 180°。
-7. 车轮转速与前进速度匹配。
-8. 身体随踩踏轻微起伏，但不穿过车架、不脱离车座。
-9. 海边公路、灯塔、海面、天空、云朵、夕阳。
-10. 拖拽旋转视角；键盘/双指缩放；暂停/继续；速度调节。
-11. 允许使用外部现有角色模型；用户处理版权。
-12. 输出一个现代浏览器可直接运行的完整 HTML，部署到 **GitHub Pages**，并上传到 **GitHub 和 Gitee**。
-13. 以手机体验为主，兼顾 PC。
+## 4. 凭据与推送方式（不要外泄）
 
----
+- 用户提供的令牌已按用户要求留存：
+  - `/root/.config/dsh/git-tokens.env`（600，GITHUB_TOKEN / GITEE_TOKEN）
+  - `/root/.dsh/git-tokens.env`（600，备份）
+- 令牌曾出现在对话中，建议用完轮换；不要把内容写进仓库/日志/消息。
+- GitHub HTTPS git 连接在本机不稳定；已生成并添加 SSH key：
+  - `/root/.ssh/dsh_github`（私钥，600）+ `.pub`（已添加到 GitHub）
+  - 本仓库 local config：`core.sshCommand = ssh -i /root/.ssh/dsh_github -o IdentitiesOnly=yes -o HostName=ssh.github.com -p 443`
+  - GitHub remote：`git@github.com:idealismo10/perlica-seaside-ride.git`
+- Gitee remote：`https://gitee.com/idealismo10/perlica-seaside-ride.git`；使用 `GIT_ASKPASS=/root/.config/dsh/askpass/gitee.sh`。
+- 仓库均私有。GitHub 账号是免费计划，**私有仓库不能使用 GitHub Pages**（需要公开，或付费计划）。
+- 推送：
+  - `git push github main` / `git push gitee main`
+  - gh-pages 分支由 `/tmp/perlica-ghpages` 临时仓库推送（内容来自 `dist/`）；后续更新要重新构建并推送该分支。
+- GitHub API 可用；`idealismo10.github.io` 的 IPv4 可达性取决于解析到的 Fastly IP（有些 IP 从 proot 超时）；上线后优先用手机浏览器/网络核验。
 
-## 3. 角色资产评估
+## 5. 待办（按顺序）
 
-### 3.1 本地已下载的佩丽卡 PMX（推荐使用）
+1. **向用户确认**：是否已获得模型公开授权；是否同意把 GitHub 仓库转为 public 并启用 GitHub Pages；Gitee 仓库是否也公开（或只保持私有上传）。
+2. 用户确认后：
+   - 修改 README 顶部公开状态说明（保留署名授权）；
+   - GitHub API `PATCH /repos/idealismo10/perlica-seaside-ride` body `{"private": false}`；
+   - 启用 Pages：`PUT /repos/idealismo10/perlica-seaside-ride/pages` body `{"source":{"branch":"gh-pages","path":"/"}}`；如 API 返回需 Pages 权限/账号问题再处理；
+   - 可用 GitHub API 查询 `GET /repos/.../pages` 与 build 状态；用手机 Edge 访问 `https://idealismo10.github.io/perlica-seaside-ride/` 验证页面与模型加载；
+   - 如 GitHub 仓库公开，`gh-pages` 分支与 main 的模型资产也会公开；确认授权是前提；
+   - Gitee Pages 是否启用取决于账号实名与网页端（通常不能只用 API）；至少保留 Gitee 仓库上传。
+3. 生成/校验最终交付件到 `/sdcard/Download/DSH-Go/` 并核对 SHA256。
+4. 用户最终审核后收尾；如要改动，请在 `main` 修改 → `npm run build` → 更新 gh-pages → 推送。
 
-- 原始 zip：`/sdcard/Download/【明日方舟：终末地】佩丽卡_by_茶叶味香皂_40970d956df266d2b8e5b34c36b18083.zip`（约 48.5 MB）
-- 已解包目录：`/root/workspace/research/perlica-model/`
-  - `佩丽卡.pmx`（4,717,162 字节）
-  - `textures/` 下 7 张 D 贴图（约 11 MB）
-  - `ReadMe.txt`
-- PMX 包内说明（作者：茶叶味香皂）：
-  - 仅供个人展示与交流
-  - **请勿二次配布、拆取部件改造其他模型**
-  - **请勿商用**
-  - 允许完善物理/权重/表情、改色、适度改衣装等。
-- 用户表示由他处理版权。**在用户明确授权状态之前，不要把含该模型的仓库或 Pages 公开。** 保留作者、来源、许可说明；后续 README 里注明这是非官方同人作品、版权归鹰角网络/原作者。
-- 重要：**PMX 的骨骼名、是否有完整 MMD IK 尚未检测**。下一步第一件事就是检查。此前口头说过“带完整绑定”，实际尚未验证。
-
-### 3.2 另一个本地文件不是佩丽卡
-
-- `/sdcard/Download/佩丽卡.blend`（22.2 MB，Blender 5.0，zstd 压缩）
-- 内容实为 Fortnite 角色 `Character_GraphShook`，内部引用 `FortniteGame/Content/...`、`M_FlyAwayHair...` 等，不是佩丽卡，也属于受版权保护的提取素材。
-- **不要使用，也不要用它的任何几何/贴图。**
-
-### 3.3 参考图
-
-- 官方立绘参考（仅造型参考，**不要进入公开仓库**）：
-  - `/root/workspace/_perlica-research/ref/perlica-ref.webp`
-  - 局部放大：`face-ref.png`、`eyes-ref.png`、`outfit-ref.png`、`legs-ref.png`、`neck-ref.png`
-- 关键造型结论：
-  - 头发：浅灰金/亚麻色长直发，深灰棕渐变到发尾；齐刘海；两侧长鬓发；“羽耳”是两簇向上斜出的羽毛状耳，不是猫耳。
-  - 眼睛：浅蓝虹膜、金色竖瞳；面部冷静克制，小嘴。
-  - 服装：白色高领无袖 A 字短裙（高领、肩膀裸、腰带银扣）、露肩白色机能外套（大袖子、黑色内衬/滚边）、黑手套黄色掌垫、黑裤袜、黑色短靴；红蓝挂绳、黑色颈圈银饰、左腿黄色装置、腰部青/黄铭牌、黑白小包。
-- 如果觉得本地 PMX 的造型/绑定不好用，可再找其它现有模型；**优先找已有完整骨架、便于摆骑姿的版本**。找之前先告诉用户，不要盲目下载一堆。
-
----
-
-## 4. 现有工程状态
-
-- 工作目录：`/root/workspace/perlica-seaside-ride`
-- **尚未初始化 Git 仓库，没有远程仓库，也没有任何部署。**
-- `index.html`、最终场景、自行车、UI 控制逻辑都**还没写**；目前只有上一轮的程序化角色 lab。
-- 现有文件：
-  - `package.json`（`three@0.175.0`、`vite@8.4.3`、`vite-plugin-singlefile`；已移除 Playwright 和失效的 verify 脚本）
-  - `vite.config.js`（单文件打包配置：`viteSingleFile`、`base:'./'`、assetsInlineLimit 很大）
-  - `modeling.html` + `src/modeling.js` + `src/modeling.css`：旧角色 lab，手机 Edge 可打开；启动服务后访问 `http://127.0.0.1:5173/modeling.html`
-  - `src/character/{kit,head,body,perlica}.js`：上一轮程序化角色代码
-  - `.gitignore`
-- 没有 `public/`、`dist/` 的有效成品；`node_modules` 已装。
-- Node v24.22.1 / npm 11.19.1；Ubuntu 24.04 proot on Android 14，aarch64。
-
-### 4.1 旧程序化角色（仅作 fallback，不优先）
-
-- 已实现：头部 + Canvas 程序眼/嘴/腮红、长直发 + 羽毛耳、白裙、露肩外套、腰包、手套、裤袜、短靴、黄色腿部装置、首饰等。
-- 统计（旧 lab）：约 73k 三角面、249 draw calls。
-- 已知问题（已经在手机上看到过实际画面）：
-  - 头发在强光下发白，存在感不足；
-  - 黑色内裙穿出白色外裙，裙摆有破碎黑块；
-  - 面部细节偏空；
-  - 拉链/绑带黑线位置杂乱；
-  - 灯光过曝。
-- 结论：**除非 PMX 路线彻底失败，否则不要继续完善这套程序化角色。** 若要用，必须先修穿模、头发和脸部。
-
----
-
-## 5. 环境限制与已验证结论（重要，别重踩坑）
-
-### 5.1 无头 WebGL 在本机不可用于视觉验收
-
-- 本机（proot Ubuntu）没有可用的 `/dev/dri` 或 `/dev/kgsl` 设备访问。
-- 试过：
-  - Playwright + Chromium headless shell（SwiftShader）
-  - 完整 Chrome for Testing 无头/有头
-  - Xvfb + Chrome（SwiftShader、ANGLE/GL、EGL、Vulkan）
-  - Playwright Firefox（headless/headed）
-- 结果：
-  - 上下文创建失败（`OES_packed_depth_stencil support is required` / `Failed to create WebGL2RenderingContext`）或
-  - 着色器验证失败（`VALIDATE_STATUS false`，日志为空），或
-  - 能报告 draw calls 但画布全透明、`readPixels` 全 0、截图白屏；Chrome 自带 `--screenshot` 也白屏。
-  - Firefox headless 报 `AllowWebgl2:false` 或缺 GL 驱动；headed 在 proot 下崩溃。
-- **不要再下载浏览器重试无头 WebGL**。所需缓存已全部删除，Playwright 也已卸载。
-- **已验证可用**：用户手机上的 **Edge 浏览器** 能打开本机 `http://127.0.0.1:5173/...` 并真实渲染旧 lab 的 Three.js 画面（看到过角色）。这只能作为最终验收方式之一，但会占用手机、切前台，操作前先征得用户同意。
-- 手机操控工具（`mcp__phone__*`）可用；`mcp__phone__android_shell` 已通过 Shizuku 可用，`screencap` 能存原图。但手机截屏/读屏会切换前台或带标号覆盖层，**不要频繁自动操作**；也不要未经同意读取/改动用户其他内容。
-- 如果确实需要程序化截图，目前可行的是用户手机 Edge 的实机截图；其它路线（Blender 离线渲染、软件光栅化、其它设备）尚未验证，代价高，慎重。
-
-### 5.2 手机内存
-
-- 交接时系统可用内存只有约 1.8GB，手机端余量也不乐观。
-- 已清理：Playwright 浏览器缓存（约 1.5GB）、临时解压文件、实验页面/脚本和截图。**没有删除**用户的模型压缩包、PMX 解包目录、参考图、项目源码。
-- 后续建议：限制贴图大小（1K–2K webp）、减少 draw call、移动端 pixelRatio 上限 1.5、阴影 1024 或伪阴影；不要并行开多个开发服务器/浏览器；大文件下载先告知用户。
-- 旧 lab 的 Vite 服务已停止，当前没有后台构建进程。
-
-### 5.3 部署凭据（缺失，需用户协助）
-
-- 目前**没有** GitHub/Gitee 可用凭据：
-  - 没有 `~/.ssh` 私钥（只有 `known_hosts`）
-  - 没有 `/root/.config/dsh/git-tokens.env`（旧项目文档提过，但当前不存在）
-  - 没有 `gh`/`glab` 登录态
-- GitHub 未登录只读可用；Gitee 交互式 push 需要认证。
-- 历史项目使用账号 `idealismo10`（GitHub/Gitee 仓库链接见旧项目 git remote）；只能作为线索，不代表当前已授权。
-- 不要要求用户把 token 贴在聊天里；可引导用户用设备码登录、或在本地安全位置放令牌文件（如 `/root/.config/dsh/git-tokens.env`，600 权限）后由你读取；不要打印/提交令牌。若用户不打算公开仓库，先别上传含受限模型的资产。
-
----
-
-## 6. 关键技术建议（新对话可直接采用）
-
-### 6.1 角色接入路线
-
-1. **先检查 PMX**：骨骼数量/名称（如 `センター`、`上半身`、`左足`、`左ひざ`、`左足首`、`左足ＩＫ` 等）、是否有 IK、材质/贴图路径是否完整、朝向与尺寸。可用 `mmd-parser` 读取结构，或在 Three.js 中 `MMDLoader` 试加载。
-2. 路线 A：`MMDLoader` + `MMDAnimationHelper`/`CCDIKSolver` 直接加载 PMX，用 MMD 骨骼 IK 摆骑姿；把脚/手 IK 目标绑定到曲柄脚踏和车把。注意 MMD 坐标/朝向、单位与模型缩放，不要直接套用旧程序化角色尺寸。
-3. 路线 B：把 PMX（或从其它来源的模型）转成 GLB/glTF，贴图压成 webp；用 `GLTFLoader` 加载；若骨骼可读，直接操作骨骼做 IK。体积更小、加载更可控，但转换工具/Blender 尚未安装，需评估。
-4. 路线 C：如果绑定太难，再找“带现成可摆姿骨架”的佩丽卡模型，或对模型做刚性部件/分件处理（难度高，慎选）。
-5. 保留作者署名/来源/许可（ReadMe 原文或摘要）。在 README 中明确：非官方同人作品、非商用、如侵权联系删除。
-6. **建议先做一个最简角色加载验证页并在手机 Edge 里看一眼，再继续。** 不要在尚未确认模型可加载/可摆姿前做完整个场景。
-
-### 6.2 骑行姿态与运动约束
-
-可采用如下约定（具体数值可随模型尺寸调整）：
-
-- 坐标：角色/车头朝 **+X**，上 **+Y**，角色左侧 **+Z**。
-- 车轮半径 R≈0.34m；轴距约 1.06m；五通 BB≈(-0.05, 0.31, 0)；曲柄长≈0.155m；牙盘/飞轮传动比≈2.6–2.7；左右脚踏 z≈±0.12m。
-- 向前滚动时车轮绕 Z 轴角速度为 `-v/R`；曲柄角速度 = 车轮角速度 / 传动比（符号一致）。道路滚动/道具后移速度必须等于 v。
-- 左脚踏角 θ，右脚踏角 θ+π。脚踏保持近似水平（反向补偿曲柄转角）。
-- 双手 IK 到车把握点；双脚 IK 到脚踏上表面；骨盆/臀部锁定在车座，不随踩踏上下移动。身体“起伏”只允许在腰以上（胸/肩/头）做小幅位移或前倾，配合曲柄每转两次的节奏（约 `sin(2θ+φ)`）。确保腿/衣摆/裙摆不穿车架。
-- 用 PMX 时脚/腿 IK 目标需从车架世界坐标转换到模型空间；如果使用 MMD IK 骨骼，注意它与手动 FK/别 IK 的冲突。
-- 踩踏时膝盖建议带少量外展和外旋，避免膝盖穿过上管；裙摆若是刚性网格要注意与大腿/车座穿插。
-- 车轮辐条、曲柄、牙盘、飞轮、链条都应可见。链传动最好与齿轮比一致（可选）。
-- 测试时可临时显示接触点/骨骼辅助线，验收时隐藏。
-
-### 6.3 场景
-
-- 海边公路：程序化沥青纹理/着色器、中线、路肩、护栏、路桩、路灯；与车轮速度同步滚动（或让车沿无限延伸道路前进；二选一但要一致）。
-- 海：大体量平面 + 顶点/片元波浪、夕阳高光、近岸浪花、礁石；注意移动端 FPS 与片元分辨率。
-- 天空：渐变天空穹顶 + 夕阳、程序化云（fbm 着色器或 Canvas 云贴图）、前景云层；注意色调统一（暖橙/珊瑚/紫蓝）。
-- 灯塔：在海岸岬角上；白色塔身、红/橙环带、灯室、旋转光束/光晕；确保在初始机位可见。
-- 海岸：护栏外的堤岸、礁石、沙滩/浪花；陆地侧草坡、树、远山/工业剪影。
-- 太阳/主光/补光/轮廓光配合 ACES 色调映射；星星或暖色灯光可选；避免过度 bloom（移动端开销）。
-
-### 6.4 交互与移动端
-
-- `OrbitControls`：单指拖拽旋转、双指缩放（不用 pan 或限制 pan），键盘 `+`/`-` 缩放，方向键也可旋转。
-- 顶部品牌/标题、底部控制条（暂停/继续、速度滑杆、重置视角）——触控按钮≥44px；安全区 inset；移动端不挡角色。
-- 速度范围建议 0–30 km/h 或 6–28 km/h；暂停时动画/位移停止（可保留轻微环境动画，需明确）。
-- 加速/减速平滑过渡；车轮/曲柄/腿部相位随之变化，不能跳帧。
-- UI 可提供“视图复位/电影视角/相机跟随”等小型增强，但优先级低于核心要求。
-- 直接用半透明面板，少用大范围 `backdrop-filter`（旧无头测试里叠加层曾引发问题，移动端也耗性能）。
-- 避免文字使用外部 CDN 字体；如需字体，把 woff2 内联。UI 中文用系统字体回退即可。
-
-### 6.5 构建与部署
-
-- 最终需要 `index.html` 入口（目前未创建）。Vite + `vite-plugin-singlefile` 可打包成自包含 HTML；但 PMX + 贴图体积可能较大，对手机不友好。
-- 需要在“单 HTML 文件”与“体积/性能”之间做取舍，建议先问用户或给出方案：
-  - 方案 1：把压缩后的角色/贴图尽量内联进单 HTML（可能十几 MB，首屏慢）；
-  - 方案 2：单个 `index.html` + 同目录 `assets/`（仍然“可直接运行”，但需要上传整个目录）。原需求说完整 HTML，建议优先方案 2 并在交付说明里写清，或把资源压到能内联。
-- 切勿把原 48MB zip 或未压缩 2048 贴图直接塞网页；转为 glb/压缩贴图/纹理降分辨率并测试手机 FPS 与内存。
-- GitHub Pages：可以建 `gh-pages` 分支，`.nojekyll` + 根目录 `index.html`；启用 Pages，确认线上可访问并核对页面内容。上一轮因无凭据未操作。
-- Gitee：推送仓库（同样建议有 `.nojekyll` 的 `gh-pages` 分支）；Gitee Pages 需用户在网页端实名认证/手动开启，脚本 API 通常无法直接启用；原要求只明确要上传到 Gitee。
-- 部署前向用户确认 GitHub/Gitee 认证方式以及含模型资产是否可公开。不要悄悄公开。
-
----
-
-## 7. 建议执行顺序
-
-1. **向用户确认**：用本地 PMX 还是另找；是否已有版权/公开授权；GitHub/Gitee 登录方式；单文件 vs 资源目录。同时检查模型源文件。
-2. **PMX 载入验证**：读取骨骼/贴图，手机 Edge 看模型；确认朝向、缩放、性能、可能的绑定问题。
-3. **角色骑姿**：先无自行车、用占位杆测试 IK（手到把、脚到脚踏、骨盆锁定），再做 180° 相位。
-4. **自行车**：按上面尺寸/部件清单建模，配合脚/手接触点；调车轮/曲柄/链传动。
-5. **海岸场景**：公路、护栏、海、天空、夕阳、云、灯塔、海岸、道具、灯光；先稳定构图与性能，再美化。
-6. **交互 UI**：拖拽、缩放、暂停、速度、重置；手机优先；桌面键盘。
-7. **整合、性能与验收**：移动端实测；检查 13 条需求与穿模；构建最终 HTML；截图/录屏给用户审核。
-8. **GitHub / Gitee 部署与线上核验**；产出交付件到 `/sdcard/Download/DSH-Go/`；更新本交接文档。
-9. **审核通过后**再写最终总结；如果用户再次要求交接，更新本文件。
-
----
-
-## 8. 待用户确认 / 未解决问题
-
-- 使用哪个模型？建议本地佩丽卡 PMX（需要用户确认授权状态/是否先私有开发）。
-- GitHub/Gitee 凭据与公开时间。
-- 单 HTML 还是 `index.html + assets/`（受手机内存与加载时间影响）。
-- 角色模型是否必须完全还原官方立绘，还是有“可识别即可”的容差。
-- 旧程序化角色是否保留为 fallback。
-- 视觉风格：官方立绘的冷清机能感 / 夕阳海边电影感，二者如何平衡；默认按夕阳暖色 + 白色服装 + 黑/金/青细节。
-- 最终由谁做最终审核（用户要求每阶段先审核）。
-
----
-
-## 9. 快速命令与关键路径
+## 6. 关键命令 / 调试参数
 
 ```bash
 cd /root/workspace/perlica-seaside-ride
-npm run dev -- --port 5173     # 只有需要打开旧 lab 时；测试后记得停掉
-# 手机 Edge: http://127.0.0.1:5173/modeling.html
-# 旧 lab 干净模式: ...?clean=1&freeze=1&aa=0&view=hero
+npm run dev -- --port 5173     # 需要时启动；本次使用的开发服务已停止后应重启
+npm run build                  # dist/
+npm run preview -- --port 4173
 ```
 
-关键路径：
+- 生产页面必须通过 HTTP 静态服务器打开（`file://` 下浏览器会阻止模型 fetch）；部署到 Pages 或任意静态服务器即可。
+- 开发参数：`?debug=1`、`?ui=0`、`?fixed=1`、`?cam=face|close|front|side|top`、`?dpr=1`、`?quality=low`、`?shadow=0`、`?nochar=1`、`?nobike=1`、`?noenv=1`、`?hide=<object name>`、`?shot=1`（debug 专用，导出无 UI 画布 PNG）。
+- 手机操控记录：DSH Go 手机工具可用；一次“上次任务中断”状态需用户在手机操控页确认后才能继续；原生 `screencap` 会带 DSH 屏幕共享条；`mcp__phone__screen` 截图带无障碍标号，都不适合直接做 README 图；无 UI Canvas 导出（`?shot=1` → Edge 下载 `perlica-wallpaper.png`）是最干净的成品图方式。
+- Vite 开发服务器本次用后台任务启动过；如会话结束，后台进程可能已结束，重新 `npm run dev` 即可。
 
-| 内容 | 路径 |
-|---|---|
-| 项目 | `/root/workspace/perlica-seaside-ride` |
-| 旧程序化角色 lab | `modeling.html` |
-| 旧角色源码 | `src/character/` |
-| 佩丽卡 PMX 解包 | `/root/workspace/research/perlica-model/` |
-| 佩丽卡原 zip | `/sdcard/Download/【明日方舟：终末地】佩丽卡_by_茶叶味香皂_40970d956df266d2b8e5b34c36b18083.zip` |
-| 普通造型参考图 | `/root/workspace/_perlica-research/ref/` |
-| 非佩丽卡 .blend（不要用） | `/sdcard/Download/佩丽卡.blend` |
-| 模型 ReadMe | `/root/workspace/research/perlica-model/ReadMe.txt` |
+## 7. 已知限制 / 可后续优化
+- 自行车为单速城市车，未建模手刹/刹把（手刹不是用户硬性要求）；可选补 V 刹。
+- 自行车金属件依赖场景光照，未使用 HDR 环境贴图；车架主要在暖夕阳下显色。
+- 红色/白色灯塔光束较细，默认机位不一定明显；旋转光束仍在。
+- 远处路灯杆偶尔会从镜头前方经过，短暂遮挡灯塔（属动态场景自然经过；默认加载瞬间通常没有）。
+- 角色没有物理模拟的头发/布料；发丝和外套用程序化轻微风动；裙摆为补偿姿态而非物理。
+- 模型为二次元 toon 渲染，与官方 PBR 视频效果不同；目标是可识别 + 电影感场景。
+- 手机内存/性能：DPR 1.5、medium、1024 阴影贴图、无后处理；低帧率自动降级；建议 4 核以上手机。
+- Gitee Pages 当前未启用；GitHub Pages 待授权；线上最终 URL 仍需最终核验。
+- 模型版权不在本工程内解决；公开/商用前必须遵守作者 ReadMe。
 
----
+## 8. 快速核对清单（13 条原始需求）
 
-## 10. 新对话开场提示词（可直接复制）
+1. 佩丽卡角色：现有 PMX（不是程序化角色）✅
+2. 自行车：双轮/车架/车把/车座/曲柄/脚踏/轮辐/链条/牙盘/飞轮 ✅
+3. 坐在车座、双手扶把、双脚踩左右脚踏 ✅（骨盆/坐垫约束 + 手臂 IK + 腿 IK）
+4. 腿、脚踏、曲柄、车轮协调 ✅（distance/R、传动比 2.7、左右相位 π）
+5. 左右腿/曲柄严格 180° ✅
+6. 车轮转速与前进速度匹配 ✅
+7. 身体随踩踏轻微起伏且不离开车座 ✅（仅脊柱以上 bob）
+8. 海边公路、灯塔、海面、天空、云朵、夕阳 ✅
+9. 拖拽旋转 ✅；键盘/双指缩放 ✅；暂停/继续 ✅；速度调节（滑杆；代码路径已实现，手机自动化点击未完整验证）⚠️
+10. 外部现有角色模型由用户处理版权 ✅（当前私有，公开前待确认）
+11. 现代浏览器可直接运行完整 HTML + assets ✅（构建 dist；模型资源为本地静态文件）
+12. 部署 GitHub Pages ⏸（待公开授权）；上传 GitHub/Gitee ✅（私有仓库）
+13. 手机为主、兼顾 PC ✅（移动端优先、DPR/画质自适应、键盘快捷键）
+
+## 9. 新对话继续提示词（如再交接）
 
 ```text
-请先完整阅读 `/root/workspace/perlica-seaside-ride/HANDOFF.md`（也可看 `/sdcard/Download/DSH-Go/佩丽卡海风骑行-交接文档.md`）。
-上一对话按用户要求停在角色建模阶段，现在请从“建议执行顺序”继续完成剩余全部任务：
-使用现有佩丽卡 PMX（用户处理版权；公开前先确认授权），在 Three.js 里完成佩丽卡骑车、海边夕阳场景、交互和最终单页成品，并部署 GitHub Pages、上传 GitHub 和 Gitee。
-用户手机内存紧张，请避免重复下载重型浏览器/做无头 WebGL 实验；重要进度和问题及时告诉我，关键节点先让我审核。
+请阅读 /root/workspace/perlica-seaside-ride/HANDOFF.md 和 README.md。
+本地成品、构建与私有 GitHub/Gitee 仓库均已完成；GitHub Pages 仍待用户确认模型公开授权。
+请先确认授权/公开仓库与 Pages 的意愿，再按 HANDOFF §5 启用 Pages 并手机核验线上页面；
+最后生成 /sdcard/Download/DSH-Go/ 交付件与 SHA256SUMS。
 ```
-
----
-
-*本文档由上一对话在停止程序化建模时生成；所有“已实现/未实现”状态以上述交接时间为准。*
